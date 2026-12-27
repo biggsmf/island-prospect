@@ -6,7 +6,7 @@ test('fresh install loads 55 prospects, supports CRM activity, persistence and b
   await page.locator('#add').click();
   await page.locator('#name').fill('Automated QA Prospect');
   await page.locator('#fCategory').fill('QA');
-  await page.locator('#followUpDate').fill(new Date().toLocaleDateString('en-CA'));
+  await page.locator('#followUpDate').fill(await page.evaluate(() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }));
   await page.locator('#leadForm button[type="submit"]').click();
   await expect(page.locator('#total')).toHaveText('56');
   const card = page.locator('.lead').filter({ hasText: 'Automated QA Prospect' });
