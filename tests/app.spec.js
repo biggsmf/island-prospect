@@ -1,0 +1,34 @@
+const { test, expect } = require('@playwright/test');
+
+test('fresh install loads 55 prospects, supports CRM activity, persistence and backup', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.locator('#total')).toHaveText('55');
+  await page.locator('#add').click();
+  await page.locator('#name').fill('Automated QA Prospect');
+  await page.locator('#fCategory').fill('QA');
+  await page.locator('#followUpDate').fill(new Date().toLocaleDateString('en-CA'));
+  await page.locator('#leadForm button[type="submit"]').click();
+  await expect(page.locator('#total')).toHaveText('56');
+  const card = page.locator('.lead').filter({ hasText: 'Automated QA Prospect' });
+  await expect(card).toBeVisible();
+  await card.locator('[data-action="activity"]').click();
+  await page.locator('#activityType').selectOption({ label: 'Visit' });
+  await page.locator('#activityDetails').fill('Visited and introduced the PWA service.');
+  await page.locator('#activityForm button[type="submit"]').click();
+  await expect(page.locator('#activityHistory')).toContainText('Visited and introduced');
+  await page.reload();
+  await expect(page.locator('#total')).toHaveText('56');
+  await expect(page.locator('.lead').filter({ hasText: 'Automated QA Prospect' })).toContainText('Visit');
+  await page.locator('#followFilter').selectOption('due');
+  await expect(page.locator('#count')).toContainText('1 of 56');
+  await page.locator('#followFilter').selectOption('');
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#backup').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toContain('.json');
+  await page.locator('#activityEditor').evaluate(el => el.close());
+  await page.locator('#editor').evaluate(el => el.close()).catch(() => {});
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#total')).toHaveText('56');
+});
