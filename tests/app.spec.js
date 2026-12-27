@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 test('fresh install loads 55 prospects, supports CRM activity, persistence and backup', async ({ page, context }) => {
-  await page.goto('/');
+  await page.goto('http://127.0.0.1:4173/');
   await expect(page.locator('#total')).toHaveText('55');
   await page.locator('#add').click();
   await page.locator('#name').fill('Automated QA Prospect');
