@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 let leads=[],db;
 const statuses=['Not contacted','Contacted','Meeting arranged','Interested','Demo delivered','Negotiating','Customer','Not interested'];
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dbReq=indexedDB.open('IslandProspectDB',1);
 dbReq.onsuccess=()=>{db=dbReq.result;const tx=db.transaction('leads','readonly'),req=tx.objectStore('leads').getAll();req.onsuccess=async()=>{if(req.result.length){leads=req.result.map(normalizeLead);if(leads.some((x,i)=>JSON.stringify(x)!==JSON.stringify(req.result[i])))await persistAll()}else{try{const r=await fetch('./leads.json');leads=(await r.json()).map(normalizeLead);await persistAll()}catch(e){leads=[]}}render()}};
 dbReq.onerror=()=>alert('Local database could not open. Try a current version of Chrome.');
