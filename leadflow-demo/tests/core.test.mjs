@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {STAGES,normalizeLead,validateLead,filterLeads,getSummary,escapeHTML,buildAcknowledgement,buildCSV,getFollowupGroups} from '../leadflow-core.js';
+const today='2026-12-28';
+const sample=(overrides={})=>normalizeLead({id:'a',name:'Alex Example',phone:'555-0100',stage:'New',followUpDate:today,estimatedValue:12.5,currency:'XCD',...overrides});
+test('normalizes fields and safely defaults unknown stages',()=>{const x=normalizeLead({name:'  Alex  ',stage:'unknown',estimatedValue:'12.345'});assert.equal(x.name,'Alex');assert.equal(x.stage,'New');assert.equal(x.estimatedValue,12.35);assert.ok(STAGES.includes(x.stage));});
+test('validates minimum customer contact details',()=>{assert.equal(validateLead(sample()).length,0);assert.match(validateLead(sample({phone:'',email:''}))[0],/phone number or email/);assert.match(validateLead(sample({email:'bad'}))[0],/valid email/);});
+test('filters by text and stage',()=>{const rows=[sample({id:'1',name:'Alex Example'}),sample({id:'2',name:'Jordan Peters',stage:'Won'})];assert.equal(filterLeads(rows,{query:'jordan'}).length,1);assert.equal(filterLeads(rows,{stage:'Won'}).length,1);});
+test('summarizes totals, open follow-ups and conversions',()=>{const rows=[sample({id:'1',followUpDate:'2026-12-27'}),sample({id:'2',stage:'Won',followUpDate:''}),sample({id:'3',stage:'New',followUpDate:today})];const s=getSummary(rows,today);assert.equal(s.total,3);assert.equal(s.new,2);assert.equal(s.won,1);assert.equal(s.due,2);assert.equal(s.overdue,1);});
+test('escapes HTML special characters',()=>{assert.equal(escapeHTML('<script>"x"</script>'),'&lt;script&gt;&quot;x&quot;&lt;/script&gt;');});
+test('creates a neutral acknowledgement draft without sending it',()=>{const text=buildAcknowledgement(sample({name:'Jordan Peters',company:'Harbour Cafe'}),'Harbour Cafe');assert.match(text,/Hi Jordan/);assert.match(text,/Harbour Cafe/);assert.match(text,/will review/);});
+test('CSV quotes commas and embedded quotes',()=>{const csv=buildCSV([sample({name:'Alex, "A"',notes:'Line one, line two'})]);assert.match(csv,/"Alex, ""A"""/);assert.match(csv,/"Line one, line two"/);});
+test('groups overdue, today and upcoming follow-ups',()=>{const rows=[sample({id:'1',followUpDate:'2026-12-27'}),sample({id:'2',followUpDate:today}),sample({id:'3',followUpDate:'2026-12-30'}),sample({id:'4',stage:'Won',followUpDate:'2026-12-27'})];const g=getFollowupGroups(rows,today);assert.equal(g.overdue.length,1);assert.equal(g.today.length,1);assert.equal(g.upcoming.length,1);});
